@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Koti AI</title>
+<style>
+:root{color-scheme:dark;font-family:system-ui;background:#10131a;color:#f4f6fb}*{box-sizing:border-box}body{margin:0;display:flex;flex-direction:column;height:100dvh}
+header{padding:18px 18px 12px;border-bottom:1px solid #29303d;display:flex;align-items:center;gap:12px}
+.logo{width:38px;height:38px;border-radius:14px;background:#ff9e43;color:#171717;display:grid;place-items:center;font-size:23px;font-weight:900}
+h1{font-size:19px;margin:0}small{color:#aab3c2}.status{margin-left:auto;font-size:11px;color:#8bd5a7}
+#chat{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+.msg{max-width:90%;padding:12px 14px;border-radius:16px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:#202735;align-self:flex-start;border-bottom-left-radius:5px}.user{background:#ff9e43;color:#191919;align-self:flex-end;border-bottom-right-radius:5px}
+.sources{font-size:12px;color:#9eb8dc;margin-top:8px}.sources a{color:#9ec8ff}
+footer{padding:12px;display:flex;gap:8px;border-top:1px solid #29303d;background:#151a23}
+input{min-width:0;flex:1;background:#252d3b;border:1px solid #394456;border-radius:14px;padding:13px;color:white;font-size:16px;outline:none}
+button{border:0;border-radius:14px;background:#ff9e43;color:#171717;font-weight:700;padding:0 17px;font-size:15px}
+.hint{padding:0 17px 12px;color:#8893a4;font-size:11px}
+</style></head><body>
+<header><div class="logo">K</div><div><h1>Koti AI</h1><small>Экспериментальная версия 0.1</small></div><div class="status">● онлайн-поиск</div></header>
+<main id="chat"><div class="msg bot">Привет! Я Koti AI. Пока я экспериментальный прототип: умею искать статьи в Wikipedia и кратко пересказывать найденное. Спроси, например: «Что такое нейросеть?»</div></main>
+<footer><input id="q" placeholder="Напиши сообщение…" autocomplete="off"><button id="send">➤</button></footer>
+<div class="hint">Поиск использует Wikipedia. Это пока не полноценная обученная языковая модель.</div>
+<script>
+const chat=document.getElementById('chat'),q=document.getElementById('q'),send=document.getElementById('send');
+function bubble(text,who='bot',sources=[]){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;if(sources.length){const s=document.createElement('div');s.className='sources';sources.forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title;s.append(a,document.createElement('br'))});d.append(s)}chat.append(d);chat.scrollTop=chat.scrollHeight}
+function summarize(t){let clean=t.replace(/\s+/g,' ').trim();let sentences=clean.match(/[^.!?]+[.!?]+/g)||[clean];return sentences.slice(0,4).join(' ').slice(0,1100)||'Не удалось составить краткий пересказ.'}
+async function answer(query){
+ const low=query.toLowerCase();
+ if(/^(привет|хай|здравствуй|ку)\b/.test(low)){bubble('Привет! Что будем изучать?');return}
+ if(/(который час|сколько времени|какая дата)/.test(low)){bubble('Дата и время на телефоне: '+new Date().toLocaleString('ru-RU'));return}
+ bubble('Ищу информацию…');
+ const wait=chat.lastElementChild;
+ try{
+  const url='https://ru.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch='+encodeURIComponent(query)+'&gsrlimit=4&prop=extracts&exintro=1&explaintext=1&exchars=1800&format=json&origin=*';
+  const res=await fetch(url);if(!res.ok)throw new Error('HTTP '+res.status);
+  const data=await res.json();const pages=Object.values(data.query?.pages||{}).sort((a,b)=>(a.index||0)-(b.index||0));
+  if(!pages.length){wait.textContent='Ничего подходящего не нашёл. Попробуй переформулировать запрос.';return}
+  const p=pages[0];wait.textContent='Нашёл: '+p.title+'\n\n'+summarize(p.extract||'Для этой статьи нет доступного текста.')+'\n\nЭто краткий пересказ одной найденной статьи, а не независимая проверка фактов.';
+  const s=document.createElement('div');s.className='sources';const a=document.createElement('a');a.href='https://ru.wikipedia.org/?curid='+p.pageid;a.target='_blank';a.rel='noopener';a.textContent='Источник: '+p.title;s.append(a);wait.append(s);
+ }catch(e){wait.textContent='Не получилось выполнить поиск. Проверь подключение к интернету и попробуй ещё раз.'}
+}
+function submit(){const v=q.value.trim();if(!v)return;q.value='';bubble(v,'user');answer(v)}
+send.onclick=submit;q.addEventListener('keydown',e=>{if(e.key==='Enter')submit()});
+</script></body></html>
