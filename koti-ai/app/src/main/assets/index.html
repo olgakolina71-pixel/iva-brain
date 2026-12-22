@@ -31,7 +31,16 @@ document.querySelectorAll('.tool').forEach(b=>b.onclick=()=>{mode=b.dataset.mode
 function bubble(text,who='bot',sources=[]){const d=document.createElement('div');d.className='msg '+who;d.textContent=text;if(sources.length){const s=document.createElement('div');s.className='sources';sources.forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title||x.url;s.append(a)});d.append(s)}chat.append(d);chat.scrollTop=chat.scrollHeight;return d}
 function webDone(id,data){const node=document.querySelector('[data-pending="'+id+'"]');if(!node)return;node.removeAttribute('data-pending');if(data.error){node.textContent=data.error;return}if(!Array.isArray(data)||!data.length){node.textContent='Не нашёл результатов. Попробуй изменить запрос.';return}node.textContent='Нашёл публичные страницы. Открой источники и проверь информацию:';const s=document.createElement('div');s.className='sources';data.forEach(x=>{const a=document.createElement('a');a.href=x.url;a.target='_blank';a.rel='noopener';a.textContent=x.title+' — '+x.url;s.append(a)});node.append(s)}
 function githubDone(id,data){const node=document.querySelector('[data-pending="'+id+'"]');if(!node)return;node.removeAttribute('data-pending');if(data.error){node.textContent=data.error;return}node.textContent='Файл из публичного репозитория '+data.repo+' / '+data.path+' (режим чтения):\n\n'+data.content}
-function submit(){const v=q.value.trim();if(!v)return;q.value='';bubble(v,'user');const id=++pending;const wait=bubble(mode==='web'?'Ищу в публичном интернете…':'Читаю публичный файл GitHub…');wait.dataset.pending=id;
+function localReply(v){
+ const s=v.toLowerCase().trim().replace(/[!?.,:;]+$/,'');
+ if(/^(привет|приветик|здравствуй|здравствуйте|хай|хэй|hello|hi|ку|дарова|добрый день|доброе утро|добрый вечер)$/.test(s)) return 'Привет! Я Koti AI. Можем поговорить или поискать что-нибудь в интернете. Пока мои ответы ограничены простыми встроенными фразами и поиском — полноценная языковая модель ещё не подключена.';
+ if(/^(как дела|как ты|как поживаешь)$/.test(s)) return 'Нормально, готов работать (: А у тебя как?';
+ if(/^(спасибо|спс|благодарю)$/.test(s)) return 'Пожалуйста!';
+ if(/^(кто ты|что ты такое)$/.test(s)) return 'Я Koti AI — пока экспериментальный прототип с публичным веб-поиском и чтением файлов GitHub.';
+ if(/^(пока|до свидания|бай|bye)$/.test(s)) return 'Пока! Увидимся (:';
+ return null;
+}
+function submit(){const v=q.value.trim();if(!v)return;q.value='';bubble(v,'user');const reply=localReply(v);if(reply){bubble(reply);return}const id=++pending;const wait=bubble(mode==='web'?'Ищу в публичном интернете…':'Читаю публичный файл GitHub…');wait.dataset.pending=id;
  if(mode==='web'){if(window.KotiNative){window.KotiNative.searchWeb(v,'webDone'+id);window['webDone'+id]=(d)=>webDone(id,d)}else wait.textContent='Нативный поиск недоступен.'}
  else {if(window.KotiNative){window.KotiNative.readGitHubFile(v,'githubDone'+id);window['githubDone'+id]=(d)=>githubDone(id,d)}else wait.textContent='GitHub-чтение недоступно.'}
 }
