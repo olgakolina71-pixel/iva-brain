@@ -86,7 +86,9 @@ public class MainActivity extends Activity {
                     }
                     callback(callbackName, out.toString());
                 } catch (Exception e) {
-                    JSONObject err = new JSONObject(); err.put("error", "Публичный поиск временно недоступен: " + e.getMessage());
+                    JSONObject err = new JSONObject();
+                    try { err.put("error", "Публичный поиск временно недоступен: " + e.getMessage()); }
+                    catch (Exception ignored) {}
                     callback(callbackName, err.toString());
                 }
             });
